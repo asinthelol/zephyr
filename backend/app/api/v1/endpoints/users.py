@@ -10,8 +10,10 @@ from app.api.deps import get_db
 from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse
 from app.utils.validators import validate_user_id, validate_ip_address, sanitize_string
+from app.core.security import require_admin
 
-router = APIRouter()
+# Require admin access for all user endpoints
+router = APIRouter(dependencies=[Depends(require_admin)])
 
 
 @router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
