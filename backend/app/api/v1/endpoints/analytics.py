@@ -2,6 +2,7 @@
 Analytics data endpoints
 """
 
+import logging
 from datetime import datetime
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, Query, HTTPException
@@ -11,6 +12,8 @@ from app.api.deps import get_db
 from app.schemas.analytics import AnalyticsResponse, MetricData
 from app.services.analytics_service import AnalyticsService
 from app.utils.time_ranges import get_time_range, get_available_ranges
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -45,10 +48,11 @@ def get_overview(
             "start_date": start_date,
             "end_date": end_date
         }
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting overview stats")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting overview stats: {str(e)}"
+            detail="Error getting overview stats"
         )
 
 
@@ -75,10 +79,11 @@ def get_events_analytics(
             "start_date": start_date,
             "end_date": end_date
         }
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting events analytics")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting events analytics: {str(e)}"
+            detail="Error getting events analytics"
         )
 
 
@@ -113,10 +118,11 @@ def get_sessions_analytics(
             "start_date": start_date,
             "end_date": end_date
         }
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting sessions analytics")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting sessions analytics: {str(e)}"
+            detail="Error getting sessions analytics"
         )
 
 
@@ -137,10 +143,11 @@ def get_events_by_type(
         
         events = AnalyticsService.get_events_by_type(db, start_date, end_date)
         return {"events": events}
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting events by type")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting events by type: {str(e)}"
+            detail="Error getting events by type"
         )
 
 
@@ -162,10 +169,11 @@ def get_events_timeline(
         
         timeline = AnalyticsService.get_events_timeline(db, interval, start_date, end_date)
         return {"timeline": timeline, "interval": interval}
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting events timeline")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting events timeline: {str(e)}"
+            detail="Error getting events timeline"
         )
 
 
@@ -187,10 +195,11 @@ def get_top_pages(
         
         pages = AnalyticsService.get_top_pages(db, limit, start_date, end_date)
         return {"pages": pages}
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting top pages")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting top pages: {str(e)}"
+            detail="Error getting top pages"
         )
 
 
@@ -211,10 +220,11 @@ def get_traffic_by_device(
         
         traffic = AnalyticsService.get_traffic_by_device(db, start_date, end_date)
         return {"traffic": traffic}
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting traffic by device")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting traffic by device: {str(e)}"
+            detail="Error getting traffic by device"
         )
 
 
@@ -236,10 +246,11 @@ def get_traffic_by_browser(
         
         traffic = AnalyticsService.get_traffic_by_browser(db, start_date, end_date)
         return {"traffic": traffic}
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting traffic by browser")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting traffic by browser: {str(e)}"
+            detail="Error getting traffic by browser"
         )
 
 
@@ -261,10 +272,11 @@ def get_traffic_by_location(
         
         traffic = AnalyticsService.get_traffic_by_location(db, limit, start_date, end_date)
         return {"traffic": traffic}
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting traffic by location")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting traffic by location: {str(e)}"
+            detail="Error getting traffic by location"
         )
 
 
@@ -288,10 +300,11 @@ def get_bounce_rate(
             "bounce_rate": bounce_rate,
             "description": "Percentage of sessions with only 1 page view"
         }
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting bounce rate")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting bounce rate: {str(e)}"
+            detail="Error getting bounce rate"
         )
 
 
@@ -312,10 +325,11 @@ def get_traffic_by_channel(
         
         traffic = AnalyticsService.get_traffic_by_channel(db, start_date, end_date)
         return {"traffic": traffic}
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting traffic by channel")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting traffic by channel: {str(e)}"
+            detail="Error getting traffic by channel"
         )
 
 
@@ -337,10 +351,11 @@ def get_page_analytics(
         
         pages = AnalyticsService.get_page_analytics(db, limit, start_date, end_date)
         return {"pages": pages}
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting page analytics")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting page analytics: {str(e)}"
+            detail="Error getting page analytics"
         )
 
 
@@ -362,10 +377,11 @@ def get_entry_pages(
         
         pages = AnalyticsService.get_entry_pages(db, limit, start_date, end_date)
         return {"pages": pages}
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting entry pages")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting entry pages: {str(e)}"
+            detail="Error getting entry pages"
         )
 
 
@@ -387,8 +403,9 @@ def get_exit_pages(
         
         pages = AnalyticsService.get_exit_pages(db, limit, start_date, end_date)
         return {"pages": pages}
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting exit pages")
         raise HTTPException(
             status_code=500,
-            detail=f"Error getting exit pages: {str(e)}"
+            detail="Error getting exit pages"
         )
