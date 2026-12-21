@@ -43,6 +43,22 @@ Frontend runs on [http://localhost:3000](http://localhost:3000)
 - Device and browser detection
 - Dummy data for demonstration
 
+## Authentication
+
+The API uses two API keys:
+
+| Key | Header | Purpose |
+|---|---|---|
+| **Write Key** | `X-API-Key: <key>` | Allows the tracker to send events and create or end sessions |
+| **Admin Key** | `Authorization: Bearer <key>` | Allows access to analytics, user data, sessions, events, and API key management |
+
+- **Admin Key**: Set `ADMIN_API_KEY` in `backend/.env`. It must be at least 32 characters long. Generate one with:
+  ```bash
+  python -c "import secrets; print(secrets.token_urlsafe(32))"
+  ```
+- **Write Key**: Create one with `python -m app.scripts.create_api_key` or through `POST /api/v1/api-keys/` using the admin key.
+- **Missing Admin Key**: If the admin key is missing or too short, admin endpoints return 503 and access is blocked.
+
 ## ETL Ingestion Pipeline
 
 The tracker batches events and sends them to `POST /api/v1/ingest/events`. The backend runs each batch through an extract, transform, validate and load pipeline (`backend/app/etl/`).
