@@ -2,6 +2,7 @@
 Session management endpoints
 """
 
+import logging
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
@@ -13,7 +14,9 @@ from app.models.api_key import APIKey
 from app.schemas.session import SessionCreate, SessionResponse
 from app.services.session_service import SessionService
 from app.utils.validators import validate_session_id
-from app.core.security import validate_api_key
+from app.core.security import require_admin, validate_api_key
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -57,17 +60,15 @@ def create_session(
             session.started_at
         )
         return db_session
-    except Exception as e:
-        import traceback
-        error_detail = f"Error creating session: {str(e)}\n{traceback.format_exc()}"
-        print(error_detail)
+    except Exception:
+        logger.exception("Error creating session")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=error_detail
+            detail="Error creating session"
         )
 
 
-@router.get("/", response_model=List[SessionResponse])
+@router.get("/", response_model=List[SessionResponse], dependencies=[Depends(require_admin)])
 def get_sessions(
     skip: int = 0,
     limit: int = 100,
@@ -81,7 +82,7 @@ def get_sessions(
     return sessions
 
 
-@router.get("/{session_id}", response_model=SessionResponse)
+@router.get("/{session_id}", response_model=SessionResponse, dependencies=[Depends(require_admin)])
 def get_session(
     session_id: str,
     db: Session = Depends(get_db)
@@ -102,28 +103,32 @@ def get_session(
 @router.put("/{session_id}/end", response_model=SessionResponse)
 def end_session(
     session_id: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    api_key: APIKey = Depends(validate_api_key)
 ):
     """
     End a session and calculate its duration
+    Requires valid API key in X-API-Key header.
     """
     
     try:
         session = SessionService.end_session(db, session_id)
-        if not session:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Session not found"
-            )
-        return session
-    except Exception as e:
+    except Exception:
+        logger.exception("Error ending session")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error ending session: {str(e)}"
+            detail="Error ending session"
         )
 
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Session not found"
+        )
+    return session
 
-@router.get("/active/count")
+
+@router.get("/active/count", dependencies=[Depends(require_admin)])
 def get_active_sessions_count(db: Session = Depends(get_db)):
     """
     Get count of currently active sessions (not timed out)
@@ -132,8 +137,9 @@ def get_active_sessions_count(db: Session = Depends(get_db)):
     try:
         count = SessionService.get_active_sessions_count(db)
         return {"active_sessions": count}
-    except Exception as e:
+    except Exception:
+        logger.exception("Error getting active sessions")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error getting active sessions: {str(e)}"
+            detail="Error getting active sessions"
         )

@@ -7,6 +7,8 @@ import sys
 
 # Set test database URL BEFORE any app imports
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+TEST_ADMIN_KEY = "test-admin-key-0123456789abcdefghijklmnop"
+os.environ["ADMIN_API_KEY"] = TEST_ADMIN_KEY
 
 import pytest
 from sqlalchemy import create_engine, event
@@ -69,8 +71,6 @@ def client(db_session):
     # Import here to use test database
     from app.main import app as fastapi_app
     from app.database import get_db
-    from app.api.deps import get_db as deps_get_db
-    from app.core.security import validate_api_key
     from app.models.api_key import APIKey
     
     # Create a test API key
@@ -88,18 +88,14 @@ def client(db_session):
         finally:
             pass
     
-    # Override API key validation to always return the test API key
-    async def override_validate_api_key():
-        return test_api_key
-    
-    # Endpoints depend on app.api.deps.get_db; the API key check uses app.database.get_db
     fastapi_app.dependency_overrides[get_db] = override_get_db
-    fastapi_app.dependency_overrides[deps_get_db] = override_get_db
-    fastapi_app.dependency_overrides[validate_api_key] = override_validate_api_key
     
     with TestClient(fastapi_app) as test_client:
         # Set default API key header for all requests
-        test_client.headers = {"X-API-Key": "test-api-key-123"}
+        test_client.headers = {
+            "X-API-Key": "test-api-key-123",
+            "Authorization": f"Bearer {TEST_ADMIN_KEY}",
+        }
         yield test_client
     
     fastapi_app.dependency_overrides.clear()

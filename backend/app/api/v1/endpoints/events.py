@@ -2,6 +2,7 @@
 Event tracking endpoints
 """
 
+import logging
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -11,7 +12,9 @@ from app.models.event import Event
 from app.models.api_key import APIKey
 from app.schemas.event import EventCreate, EventResponse
 from app.services.event_service import EventService
-from app.core.security import validate_api_key
+from app.core.security import require_admin, validate_api_key
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -35,14 +38,15 @@ def create_event(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
-    except Exception as e:
+    except Exception:
+        logger.exception("Error creating event")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating event: {str(e)}"
+            detail="Error creating event"
         )
 
 
-@router.get("/", response_model=List[EventResponse])
+@router.get("/", response_model=List[EventResponse], dependencies=[Depends(require_admin)])
 def get_events(
     skip: int = 0,
     limit: int = 100,
@@ -56,7 +60,7 @@ def get_events(
     return events
 
 
-@router.get("/{event_id}", response_model=EventResponse)
+@router.get("/{event_id}", response_model=EventResponse, dependencies=[Depends(require_admin)])
 def get_event(
     event_id: int,
     db: Session = Depends(get_db)
